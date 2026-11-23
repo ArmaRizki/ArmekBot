@@ -351,9 +351,24 @@ func closeCode(err error) (int, string) {
 	return websocket.CloseAbnormalClosure, err.Error()
 }
 
+// voiceCloseEndsSession reports whether a close code leaves the voice session
+// unusable. Redialing with the same token cannot recover any of these: Discord
+// needs a fresh VoiceStateUpdate (a new join) instead.
+func voiceCloseEndsSession(code int) bool {
+	switch code {
+	case 4006, 4009, 4014, 4017, 4021, 4022:
+		return true
+	}
+	return false
+}
+
 // voiceCloseReason explains the voice close codes that end a session for good.
 func voiceCloseReason(code int) string {
 	switch code {
+	case 4006:
+		return "voice session is no longer valid"
+	case 4009:
+		return "voice session timed out"
 	case 4014:
 		return "disconnected: kicked, moved, channel deleted or session invalidated"
 	case 4017:
@@ -413,6 +428,9 @@ func (v *VoiceConnection) websocket(ctx context.Context, endpoint string, token 
 	// forceIdentify makes the next reconnect attempt use a full Identify
 	// handshake instead of a Resume, after a resume has failed.
 	forceIdentify := false
+	// The loop shadow-cancels ctx per attempt, so keep the caller's context for
+	// the backoff wait below.
+	parentCtx := ctx
 
 	for i := 0; i < 100; i++ {
 		select {
@@ -542,11 +560,11 @@ func (v *VoiceConnection) websocket(ctx context.Context, endpoint string, token 
 				default:
 				}
 
-				// Close frames with these codes mean a graceful end and must not
-				// reconnect: 4014 manual disconnect, 4017 DAVE required but
-				// unsupported, 4021 rate limited, 4022 call terminated.
-				if websocket.IsCloseError(err, 4014, 4017, 4021, 4022) {
-					code, reason := closeCode(err)
+				// Close frames with these codes leave the session unusable and
+				// must not be retried with the same token: 4006 invalid session,
+				// 4009 session timed out, 4014 manual disconnect, 4017 DAVE
+				// required but unsupported, 4021 rate limited, 4022 call ended.
+				if code, reason := closeCode(err); voiceCloseEndsSession(code) {
 					// This is the only place the bot can learn it left the channel:
 					// the close code arrives on the voice socket, never on the
 					// gateway, so without this line a drop is completely silent.
@@ -562,9 +580,7 @@ func (v *VoiceConnection) websocket(ctx context.Context, endpoint string, token 
 				// Everything else is recoverable via reconnect:
 				//  - plain network errors without a close frame (unexpected EOF,
 				//    TCP reset, read timeout) and close frames 4015 / 1006;
-				//  - any other close frame the server sent (e.g. 4006/4009 after a
-				//    failed resume) — the next attempt falls back to a full
-				//    Identify handshake, which starts a fresh voice session.
+				//  - other close frames the server sent.
 				// The 100-attempt cap below bounds any pathological reconnect loop.
 
 				v.log(LogInformational, "voice socket disconnected, reconnecting, %v", err)
@@ -576,6 +592,18 @@ func (v *VoiceConnection) websocket(ctx context.Context, endpoint string, token 
 				// so fall back to a full re-identify handshake on the next attempt.
 				if i > 0 && !forceIdentify {
 					forceIdentify = true
+				}
+
+				// Discord answers a failed dial in milliseconds: without a wait the
+				// 100-attempt cap burns in seconds and hammers the endpoint.
+				delay := time.Duration(i+1) * 250 * time.Millisecond
+				if delay > 2*time.Second {
+					delay = 2 * time.Second
+				}
+				select {
+				case <-parentCtx.Done():
+					return
+				case <-time.After(delay):
 				}
 
 				// reconnect

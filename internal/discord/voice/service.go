@@ -1,7 +1,6 @@
 package voice
 
 import (
-	"context"
 	"fmt"
 	"sync"
 	"time"
@@ -475,7 +474,7 @@ func (s *Service) IsStayConnected(guildID string) bool {
 
 // RejoinStayConnectedTargets re-joins all voice channels that were in stay-connected mode.
 // Call after a session reconnect to restore 24/7 presence.
-func (s *Service) RejoinStayConnectedTargets(session *discordgo.Session) {
+func (s *Service) RejoinStayConnectedTargets() {
 	s.mu.RLock()
 	targets := make([]stayConnectedTarget, 0, len(s.reconnectTargets))
 	for _, t := range s.reconnectTargets {
@@ -484,7 +483,7 @@ func (s *Service) RejoinStayConnectedTargets(session *discordgo.Session) {
 	s.mu.RUnlock()
 
 	for _, t := range targets {
-		if err := s.rejoinStayConnectedTarget(session, t); err != nil {
+		if err := s.rejoinStayConnectedTarget(t); err != nil {
 			s.log.Warn().Str("guild_id", t.GuildID).Str("channel_id", t.VoiceChannelID).Err(err).Msg("stay_connected_rejoin_failed")
 			continue
 		}
@@ -492,13 +491,11 @@ func (s *Service) RejoinStayConnectedTargets(session *discordgo.Session) {
 	}
 }
 
-// rejoinStayConnectedTarget rejoins one voice channel with a bounded deadline: the
-// join waits for the connection to become ready, which never happens without one.
-func (s *Service) rejoinStayConnectedTarget(session *discordgo.Session, t stayConnectedTarget) error {
-	ctx, cancel := context.WithTimeout(context.Background(), sink.VoiceJoinTimeout)
-	defer cancel()
-	_, err := session.ChannelVoiceJoin(ctx, t.GuildID, t.VoiceChannelID, false, true)
-	return err
+// rejoinStayConnectedTarget rejoins one voice channel through the sink provider:
+// a direct ChannelVoiceJoin would bypass the cached connection, so nobody would
+// watch it die and the next drop would be silent again.
+func (s *Service) rejoinStayConnectedTarget(t stayConnectedTarget) error {
+	return s.JoinVoiceChannel(t.GuildID, t.VoiceChannelID)
 }
 
 // HandleGuildDelete cleans up stay-connected state when the bot leaves a guild.

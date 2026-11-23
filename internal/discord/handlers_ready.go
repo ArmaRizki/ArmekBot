@@ -15,7 +15,7 @@ func (b *Bot) onReady(s *discordgo.Session, r *discordgo.Ready) {
 	// Rejoin the 24/7 voice channels first: the per-guild command sync below
 	// makes blocking REST calls and must not delay the audio.
 	if b.voice != nil {
-		b.voice.RejoinStayConnectedTargets(s)
+		b.voice.RejoinStayConnectedTargets()
 	}
 
 	for _, g := range r.Guilds {
