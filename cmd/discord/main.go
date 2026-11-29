@@ -26,9 +26,11 @@ import (
 	"github.com/ArmaRizki/ArmekBot/internal/command/music/next"
 	"github.com/ArmaRizki/ArmekBot/internal/command/music/play"
 	"github.com/ArmaRizki/ArmekBot/internal/command/music/stop"
+	"github.com/ArmaRizki/ArmekBot/internal/command/music/voicemaster"
 
 	"github.com/ArmaRizki/ArmekBot/internal/config"
 	"github.com/ArmaRizki/ArmekBot/internal/discord"
+	"github.com/ArmaRizki/ArmekBot/internal/discord/voiceroom"
 	"github.com/ArmaRizki/ArmekBot/internal/middleware"
 	"github.com/ArmaRizki/ArmekBot/internal/musicwire"
 	"github.com/ArmaRizki/ArmekBot/internal/readme"
@@ -148,4 +150,10 @@ func registerCommands(bot *discord.Bot, log zerolog.Logger) {
 	cmdadapter.Register(&leave.Leave{Bot: bot}, mw...)
 	cmdadapter.Register(&stop.Stop{Bot: bot}, mw...)
 	cmdadapter.Register(&history.History{Bot: bot}, mw...)
+
+	var vmRooms *voiceroom.Service
+	if bot != nil {
+		vmRooms = bot.VoiceRooms()
+	}
+	cmdadapter.Register(&voicemaster.VoiceMaster{Rooms: vmRooms}, mw...)
 }

@@ -25,6 +25,16 @@ func (b *Bot) wireSessionHandlers(dg *discordgo.Session, tracker *watchdog.Track
 			b.voice.RejoinStayConnectedTargets()
 		}
 	})
+	dg.AddHandler(func(s *discordgo.Session, e *discordgo.VoiceStateUpdate) {
+		if b.voicerooms != nil {
+			b.voicerooms.OnVoiceStateUpdate(s, e)
+		}
+	})
+	dg.AddHandler(func(s *discordgo.Session, e *discordgo.ChannelDelete) {
+		if b.voicerooms != nil {
+			b.voicerooms.OnChannelDelete(s, e)
+		}
+	})
 	dg.AddHandler(b.onGuildCreate)
 	dg.AddHandler(b.onGuildDelete)
 	dg.AddHandler(b.onInteractionCreate)

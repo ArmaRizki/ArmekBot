@@ -18,6 +18,16 @@ func (b *Bot) onReady(s *discordgo.Session, r *discordgo.Ready) {
 		b.voice.RejoinStayConnectedTargets()
 	}
 
+	// Delete rooms left behind by a previous process. The sweep runs once per
+	// process, off the event goroutine because it lists every guild's channels.
+	if b.voicerooms != nil {
+		guildIDs := make([]string, 0, len(r.Guilds))
+		for _, g := range r.Guilds {
+			guildIDs = append(guildIDs, g.ID)
+		}
+		go b.voicerooms.SweepOrphans(s, guildIDs)
+	}
+
 	for _, g := range r.Guilds {
 		if b.isGuildBlacklisted(g.ID) {
 			b.log.Info().Str("guild_id", g.ID).Msg("guild_blacklisted_leaving")

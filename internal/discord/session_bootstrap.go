@@ -6,6 +6,7 @@ import (
 
 	"github.com/ArmaRizki/ArmekBot/internal/config"
 	"github.com/ArmaRizki/ArmekBot/internal/discord/voice"
+	"github.com/ArmaRizki/ArmekBot/internal/discord/voiceroom"
 	"github.com/ArmaRizki/ArmekBot/internal/storage"
 	"github.com/ArmaRizki/ArmekBot/pkg/music/parsers/ffmpeg"
 	"github.com/ArmaRizki/ArmekBot/pkg/music/parsers/kkdai"
@@ -27,6 +28,7 @@ func NewBot(cfg *config.Config, storage *storage.Storage, log zerolog.Logger) *B
 	b.voice = voice.NewVoiceService(func() *discordgo.Session {
 		return b.session()
 	}, cfg, storage, log)
+	b.voicerooms = voiceroom.NewService(cfg, storage, log)
 	b.sessionCtx.Store(&sessionCtxHolder{ctx: context.Background()})
 	b.cmdGuard.Store(&cmdGuardHolder{g: disabledGuard})
 	kkdai.SetLogger(log)

@@ -23,6 +23,15 @@ func guildRowKey(guildID string, id uint64) string {
 type GuildSettings struct {
 	GuildID          string   `json:"guild_id"`
 	CommandsDisabled []string `json:"commands_disabled"`
+
+	// VoiceMaster holds the auto-room trigger channel; nil when never configured.
+	VoiceMaster *VoiceMasterSettings `json:"voicemaster,omitempty"`
+}
+
+// VoiceMasterSettings points at the channel that spawns temporary rooms.
+type VoiceMasterSettings struct {
+	TriggerChannelID string `json:"trigger_channel_id"`
+	CategoryID       string `json:"category_id,omitempty"`
 }
 
 func (g *GuildSettings) Key() string { return g.GuildID }

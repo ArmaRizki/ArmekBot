@@ -33,6 +33,16 @@ type ComponentInteractionContext struct {
 	AppLog    zerolog.Logger
 }
 
+type ModalSubmitContext struct {
+	Session   *discordgo.Session
+	Event     *discordgo.InteractionCreate
+	Storage   *storage.Storage
+	Config    *config.Config
+	Responder Responder
+	Logger    Logger
+	AppLog    zerolog.Logger
+}
+
 type MessageReactionContext struct {
 	Session *discordgo.Session
 	Event   *discordgo.MessageReactionAdd

@@ -37,6 +37,12 @@ type ComponentInteractionHandler interface {
 	Component(*ComponentInteractionContext) error
 }
 
+// ModalSubmitHandler is implemented by commands that handle modal submissions
+// whose customID matches the command name.
+type ModalSubmitHandler interface {
+	Modal(*ModalSubmitContext) error
+}
+
 // Meta is the read-side view of a command's classification, used by consumers
 // that only group/filter commands (readme generation, middleware checks).
 type Meta interface {

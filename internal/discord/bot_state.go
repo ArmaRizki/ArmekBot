@@ -11,6 +11,7 @@ import (
 	"github.com/ArmaRizki/ArmekBot/internal/discord/cmdsync"
 	"github.com/ArmaRizki/ArmekBot/internal/discord/execguard"
 	"github.com/ArmaRizki/ArmekBot/internal/discord/voice"
+	"github.com/ArmaRizki/ArmekBot/internal/discord/voiceroom"
 	"github.com/ArmaRizki/ArmekBot/internal/storage"
 	"github.com/bwmarrin/discordgo"
 	"github.com/rs/zerolog"
@@ -18,13 +19,14 @@ import (
 
 // Bot is the Discord bot. Lifecycle is managed by Run/run; handlers are wired in run.
 type Bot struct {
-	dg        *discordgo.Session
-	storage   *storage.Storage
-	slashCmds map[string][]*discordgo.ApplicationCommand
-	cfg       *config.Config
-	mu        sync.RWMutex
-	voice     *voice.Service
-	log       zerolog.Logger
+	dg         *discordgo.Session
+	storage    *storage.Storage
+	slashCmds  map[string][]*discordgo.ApplicationCommand
+	cfg        *config.Config
+	mu         sync.RWMutex
+	voice      *voice.Service
+	voicerooms *voiceroom.Service
+	log        zerolog.Logger
 
 	cmdSyncer *cmdsync.Syncer
 	cmdLogger *cmdlogger.Logger
@@ -85,6 +87,9 @@ func (b *Bot) session() *discordgo.Session {
 	defer b.mu.RUnlock()
 	return b.dg
 }
+
+// VoiceRooms returns the temporary-room service used by the /voicemaster command.
+func (b *Bot) VoiceRooms() *voiceroom.Service { return b.voicerooms }
 
 // syncer returns the current slash-command syncer, or nil before the first session opens.
 // It reads b.cmdSyncer under the lock: RunSession swaps it on every session restart.

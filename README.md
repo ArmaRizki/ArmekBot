@@ -78,6 +78,8 @@ knob, Docker — is in [docs/running.md](docs/running.md).
 - **/next** — Skip to the next track
 - **/play** — Play a music track
 - **/stop** — Stop playback and clear queue
+- **/voicemaster** — Set up temporary voice rooms
+  - **/voicemaster setup** — Create the channel that spawns temporary voice rooms
 
 ### ⚙️ Settings
 

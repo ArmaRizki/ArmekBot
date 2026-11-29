@@ -41,7 +41,11 @@ Enable intents:
 
 Replace YOUR_APPLICATION_ID:
 
-https://discord.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID&scope=bot&permissions=3238912
+https://discord.com/oauth2/authorize?client_id=YOUR_APPLICATION_ID&scope=bot&permissions=20016144
+
+The permissions include Manage Channels and Move Members, which the temporary
+voice-room command (`/voicemaster`) needs. If you invited the bot with an older
+link, update its permissions in Server Settings → Roles.
 
 ---
 
