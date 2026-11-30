@@ -16,12 +16,7 @@ import (
 	"github.com/rs/zerolog"
 )
 
-const (
-	// roomPrefix marks channels this service owns; the startup sweep relies on
-	// it because rooms are not persisted across restarts.
-	roomPrefix = "🔊 "
-	panelColor = 0x5865F2
-)
+const panelColor = 0x5865F2
 
 // Service creates and manages temporary rooms for every guild.
 type Service struct {
@@ -138,7 +133,7 @@ func (s *Service) sweepGuild(dg *discordgo.Session, guildID string) {
 		if ch.Type != discordgo.ChannelTypeGuildVoice || ch.ParentID != settings.CategoryID {
 			continue
 		}
-		if !strings.HasPrefix(ch.Name, roomPrefix) || !channelEmpty(dg, guildID, ch.ID) {
+		if !ownedRoom(ch, guildID, settings.TriggerChannelID) || !channelEmpty(dg, guildID, ch.ID) {
 			continue
 		}
 		s.rooms.Remove(ch.ID)
@@ -198,7 +193,7 @@ func (s *Service) createChannel(dg *discordgo.Session, e *discordgo.VoiceStateUp
 		botID = dg.State.User.ID
 	}
 
-	name := truncate(roomPrefix+displayName(e.Member, e.UserID), 100)
+	name := truncate(displayName(e.Member, e.UserID), 100)
 	ch, err := dg.GuildChannelCreateComplex(e.GuildID, discordgo.GuildChannelCreateData{
 		Name:                 name,
 		Type:                 discordgo.ChannelTypeGuildVoice,
@@ -274,7 +269,7 @@ func (s *Service) HandleComponent(dg *discordgo.Session, i *discordgo.Interactio
 	case "hide":
 		return s.setHidden(dg, i, room, !room.Hidden)
 	case "rename":
-		return s.openModal(dg, i, room, "rename", "Rename room", "Room name", roomDisplayName(room), 100)
+		return s.openModal(dg, i, room, "rename", "Rename room", "Room name", room.Name, 100)
 	case "limit":
 		return s.openModal(dg, i, room, "limit", "User limit", "Maximum members (0 for no limit)", strconv.Itoa(room.UserLimit), 2)
 	case "delete":
@@ -306,7 +301,7 @@ func (s *Service) HandleModal(dg *discordgo.Session, i *discordgo.InteractionCre
 		if name == "" {
 			return respondEphemeral(dg, i, "The name cannot be empty.")
 		}
-		full := truncate(roomPrefix+name, 100)
+		full := truncate(name, 100)
 		if _, err := dg.ChannelEditComplex(room.ChannelID, &discordgo.ChannelEdit{Name: full}); err != nil {
 			return respondEphemeral(dg, i, "Could not rename the room: "+err.Error())
 		}
@@ -558,10 +553,19 @@ func modalValue(i *discordgo.InteractionCreate, customID string) string {
 	return ""
 }
 
-// roomDisplayName is the channel name without the ownership prefix, for modal
-// prefill so resubmitting does not stack prefixes.
-func roomDisplayName(room Room) string {
-	return strings.TrimPrefix(room.Name, roomPrefix)
+// ownedRoom reports whether ch is a room this service created. Rooms are not
+// persisted, so the sweep recognises them by the @everyone overwrite that
+// createRoom always adds; channels made by hand inherit the category instead.
+func ownedRoom(ch *discordgo.Channel, guildID, triggerID string) bool {
+	if ch == nil || ch.ID == triggerID {
+		return false
+	}
+	for _, ow := range ch.PermissionOverwrites {
+		if ow != nil && ow.ID == guildID && ow.Type == discordgo.PermissionOverwriteTypeRole {
+			return true
+		}
+	}
+	return false
 }
 
 func displayName(member *discordgo.Member, userID string) string {

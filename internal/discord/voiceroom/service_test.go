@@ -106,3 +106,18 @@ func TestTruncate(t *testing.T) {
 		t.Fatalf("truncate short = %q", got)
 	}
 }
+
+func TestOwnedRoom(t *testing.T) {
+	const guildID, triggerID = "g1", "trigger"
+	everyone := []*discordgo.PermissionOverwrite{{ID: guildID, Type: discordgo.PermissionOverwriteTypeRole}}
+
+	if !ownedRoom(&discordgo.Channel{ID: "room1", PermissionOverwrites: everyone}, guildID, triggerID) {
+		t.Fatal("room carrying the @everyone overwrite was not recognized")
+	}
+	if ownedRoom(&discordgo.Channel{ID: triggerID, PermissionOverwrites: everyone}, guildID, triggerID) {
+		t.Fatal("trigger channel must never be swept")
+	}
+	if ownedRoom(&discordgo.Channel{ID: "manual"}, guildID, triggerID) {
+		t.Fatal("channel without an @everyone overwrite must be left alone")
+	}
+}
