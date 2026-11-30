@@ -14,6 +14,15 @@ func IsAdministrator(s *discordgo.Session, member *discordgo.Member, cfg *config
 	if cfg != nil && config.IsDeveloper(cfg, member.User.ID) {
 		return true
 	}
+	// Interaction payloads carry the member's computed guild permissions. This is
+	// also the only source when the member has no GuildID (interaction members do
+	// not include one), and it covers the guild owner.
+	if member.Permissions&discordgo.PermissionAdministrator != 0 {
+		return true
+	}
+	if member.GuildID == "" {
+		return false
+	}
 
 	guild, err := s.State.Guild(member.GuildID)
 	if err != nil || guild == nil {
@@ -34,6 +43,18 @@ func IsAdministrator(s *discordgo.Session, member *discordgo.Member, cfg *config
 		}
 	}
 	return false
+}
+
+// CanManageChannels reports whether a member may configure channels: they hold
+// Administrator or Manage Channels, or the developer bypass applies.
+func CanManageChannels(s *discordgo.Session, member *discordgo.Member, cfg *config.Config) bool {
+	if member == nil || member.User == nil {
+		return false
+	}
+	if member.Permissions&(discordgo.PermissionAdministrator|discordgo.PermissionManageChannels) != 0 {
+		return true
+	}
+	return IsAdministrator(s, member, cfg)
 }
 
 // IsDeveloper reports whether a user ID matches the configured developer.

@@ -66,8 +66,8 @@ func (c *VoiceMaster) Run(ctx interface{}) error {
 	}
 	s, e := slashCtx.Session, slashCtx.Event
 
-	if e.Member == nil || !perm.IsAdministrator(s, e.Member, slashCtx.Config) {
-		return reply.RespondEphemeral(s, e, "You need the Manage Channels permission to set this up.")
+	if e.Member == nil || !perm.CanManageChannels(s, e.Member, slashCtx.Config) {
+		return reply.RespondEphemeral(s, e, "You need the Manage Channels or Administrator permission to set this up.")
 	}
 
 	options := e.ApplicationCommandData().Options

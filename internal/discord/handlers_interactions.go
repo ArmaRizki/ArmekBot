@@ -11,6 +11,13 @@ import (
 
 // onInteractionCreate dispatches slash commands, context menu commands, and component interactions.
 func (b *Bot) onInteractionCreate(s *discordgo.Session, i *discordgo.InteractionCreate) {
+	// Interaction payloads omit guild_id on the member object, but permission
+	// helpers look the guild up through it; fill it in like setGuildIds does for
+	// guild events.
+	if i.Member != nil && i.Member.GuildID == "" {
+		i.Member.GuildID = i.GuildID
+	}
+
 	switch i.Type {
 	case discordgo.InteractionApplicationCommand:
 		b.onApplicationCommand(s, i)
