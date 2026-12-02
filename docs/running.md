@@ -112,6 +112,9 @@ WEB_TOKEN=<32+ random characters>
 `ssh -L 8080:127.0.0.1:8080 user@host` and open http://localhost:8080, or put it
 behind Tailscale or a reverse proxy.
 
+If port 8080 is already taken on the host, set `WEB_PORT` (compose publishes
+`127.0.0.1:${WEB_PORT}:8080`) and tunnel that port instead.
+
 The Monitor tab is read-only: session state, now playing, queue, temporary rooms,
 and the recent command log. The Settings tab writes the same two things the slash
 commands do — command groups (`/settings commands`) and the VoiceMaster
