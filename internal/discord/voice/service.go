@@ -200,6 +200,25 @@ func (s *Service) GetOrCreatePlayer(guildID string) *player.Player {
 	return p
 }
 
+// PlayerState is a read-only snapshot of a guild's player.
+type PlayerState struct {
+	Current *parsers.Track
+	Queue   []parsers.Track
+	Playing bool
+}
+
+// PlayerState reports the guild's player state without creating a player when
+// none exists; ok is false then.
+func (s *Service) PlayerState(guildID string) (PlayerState, bool) {
+	s.mu.RLock()
+	p := s.players[guildID]
+	s.mu.RUnlock()
+	if p == nil {
+		return PlayerState{}, false
+	}
+	return PlayerState{Current: p.CurrentTrack(), Queue: p.Queue(), Playing: p.IsPlaying()}, true
+}
+
 // watchPlayerStatus is the single long-lived consumer of the player's status channel
 // (one per guild, for the player's lifetime). Slash handlers render interaction-driven
 // updates synchronously; this watcher covers async transitions only: auto-advance to the

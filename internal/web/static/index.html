@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArmekBot panel</title>
+<style>
+  :root {
+    --bg: #f6f2f5; --surface: #fff; --line: #e3d7df; --text: #241a21; --muted: #7d6875;
+    --accent: #b01e66; --ok: #2c8f63; --warn: #b07a1e; --bad: #b03030;
+    --chip: #efe4ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171118; --surface: #201724; --line: #3a2b3d; --text: #f2e6ec; --muted: #a891a0;
+      --accent: #d94b8d; --ok: #4fbf8b; --warn: #d9a94b; --bad: #e06b6b; --chip: #2e2132;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px 64px; background: var(--bg); color: var(--text);
+    font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.01em; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    background: var(--chip); color: var(--muted); font-size: 12.5px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  .tabs button {
+    background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+    padding: 10px 14px; font: inherit; cursor: pointer;
+  }
+  .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 2px; font-size: 1.05rem; }
+  .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .block { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .block h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .track { font-weight: 600; }
+  .track a { color: inherit; text-decoration: none; }
+  .track a:hover { text-decoration: underline; }
+  .muted { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; }
+  tr:last-child td { border-bottom: 0; }
+  ul.plain { list-style: none; margin: 0; padding: 0; }
+  ul.plain li { padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+  ul.plain li:last-child { border-bottom: 0; }
+  .empty { color: var(--muted); font-size: 13.5px; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  label.field { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+  select {
+    background: var(--surface); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; font: inherit; min-width: 220px; max-width: 100%;
+  }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+  .group {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    border: 1px solid var(--line); border-radius: 9px; cursor: pointer; font-size: 14px;
+  }
+  .group input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .group.disabled { opacity: .55; cursor: not-allowed; }
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 18px; }
+  button.primary {
+    background: var(--accent); color: #fff; border: 0; border-radius: 9px;
+    padding: 9px 18px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button.primary:disabled { opacity: .6; cursor: default; }
+  .toast { font-size: 13.5px; min-height: 1.4em; }
+  .toast.ok { color: var(--ok); } .toast.bad { color: var(--bad); }
+  #login {
+    position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    display: grid; place-items: center; padding: 20px;
+  }
+  #login form {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 24px; width: min(380px, 100%); display: grid; gap: 12px;
+  }
+  #login h2 { margin: 0; font-size: 1.05rem; }
+  #login input {
+    background: var(--bg); color: var(--text); border: 1px solid var(--line);
+    border-radius: 9px; padding: 10px 12px; font: inherit; width: 100%;
+  }
+  .hidden { display: none !important; }
+  .nowrap { white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>ArmekBot <span>panel</span></h1>
+    <div class="pills">
+      <span class="pill"><span class="dot" id="readyDot"></span><span id="readyText">connecting…</span></span>
+      <span class="pill" id="latencyPill">latency —</span>
+      <span class="pill" id="uptimePill">uptime —</span>
+      <span class="pill" id="versionPill">v…</span>
+      <button class="pill" id="logout" type="button" style="border:0;cursor:pointer">lock</button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabMonitor" aria-selected="true" type="button">Monitor</button>
+    <button role="tab" id="tabSettings" aria-selected="false" type="button">Settings</button>
+  </div>
+
+  <section id="viewMonitor">
+    <div id="guilds"></div>
+  </section>
+
+  <section id="viewSettings" class="hidden">
+    <div class="card">
+      <h2>Server settings</h2>
+      <div class="sub">Sama dengan <code>/settings commands</code> dan <code>/voicemaster setup</code>. Perubahan langsung berlaku.</div>
+      <label class="field" id="guildPickWrap" style="margin-bottom:16px">
+        Server
+        <select id="guildPick"></select>
+      </label>
+
+      <div class="block" style="margin-bottom:14px">
+        <h3>Command groups</h3>
+        <div class="groups" id="groups"></div>
+        <div class="muted" style="font-size:12.5px;margin-top:8px">Group <code>core</code> tidak bisa dimatikan.</div>
+      </div>
+
+      <div class="row">
+        <label class="field">
+          VoiceMaster trigger
+          <select id="vmTrigger"></select>
+        </label>
+        <label class="field">
+          Category for new rooms
+          <select id="vmCategory"></select>
+        </label>
+      </div>
+      <div class="muted" style="font-size:12.5px;margin-top:8px">Trigger kosong = VoiceMaster dimatikan.</div>
+
+      <div class="actions">
+        <button class="primary" id="save" type="button">Save</button>
+        <span class="toast" id="toast"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="login">
+  <form id="loginForm">
+    <h2>Masukkan panel token</h2>
+    <div class="muted" style="font-size:13px">Token ada di <code>WEB_TOKEN</code> pada <code>.env</code> host.</div>
+    <input id="tokenInput" type="password" autocomplete="current-password" placeholder="WEB_TOKEN" required>
+    <button class="primary" type="submit">Buka</button>
+    <div class="toast bad" id="loginError"></div>
+  </form>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { token: sessionStorage.getItem("armekbot_token") || "", tab: "monitor", guildID: "", timer: 0 };
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function lock() {
+    state.token = "";
+    sessionStorage.removeItem("armekbot_token");
+    $("login").classList.remove("hidden");
+    clearInterval(state.timer);
+  }
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      ...options,
+      headers: { "Authorization": "Bearer " + state.token, "Content-Type": "application/json" },
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 401) { lock(); throw new Error("Token salah atau sudah berganti."); }
+    if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
+    return body;
+  }
+
+  const fmtDuration = (s) => {
+    if (!s) return "—";
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return h ? `${h}j ${m}m` : m ? `${m}m ${sec}s` : `${sec}s`;
+  };
+  const fmtTime = (iso) => {
+    const d = new Date(iso);
+    return isNaN(d) ? "—" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  };
+
+  function renderStatus(st) {
+    $("readyDot").className = "dot " + (st.ready ? "ok" : "bad");
+    $("readyText").textContent = st.ready ? "online" : "offline";
+    $("latencyPill").textContent = "latency " + (st.latency_ms || 0) + " ms";
+    $("uptimePill").textContent = "uptime " + fmtDuration(st.uptime_seconds);
+    $("versionPill").textContent = (st.version || "dev") + (st.commit ? " · " + st.commit : "");
+
+    const host = $("guilds");
+    if (!st.guilds || !st.guilds.length) {
+      host.innerHTML = '<div class="card empty">Belum ada server. Undang bot dulu, lalu buka lagi.</div>';
+      return;
+    }
+    host.innerHTML = st.guilds.map((g) => {
+      const now = g.now_playing
+        ? `<div class="track"><a href="${esc(g.now_playing.url)}" target="_blank" rel="noreferrer">${esc(g.now_playing.title || g.now_playing.url)}</a></div>
+           <div class="muted" style="font-size:12.5px">${esc(g.now_playing.artist || "")}${g.now_playing.parser ? " · " + esc(g.now_playing.parser) : ""} · ${fmtDuration(g.now_playing.duration_seconds)}</div>`
+        : '<div class="empty">Tidak sedang memutar apa pun.</div>';
+      const next = g.queue_next && g.queue_next.length
+        ? `<ul class="plain">${g.queue_next.map((t) => `<li>${esc(t || "(judul belum diketahui)")}</li>`).join("")}</ul>`
+        : '<div class="empty">Queue kosong.</div>';
+      const rooms = g.rooms && g.rooms.length
+        ? `<table><thead><tr><th>Room</th><th>Isi</th><th>Status</th></tr></thead><tbody>${g.rooms.map((r) =>
+            `<tr><td>${esc(r.name)}</td><td class="nowrap">${r.members}</td><td class="muted">${r.locked ? "locked" : "open"}${r.hidden ? " · hidden" : ""}</td></tr>`).join("")}</tbody></table>`
+        : '<div class="empty">Tidak ada room aktif.</div>';
+      const log = g.recent_commands && g.recent_commands.length
+        ? `<table><thead><tr><th>Jam</th><th>Command</th><th>User</th></tr></thead><tbody>${g.recent_commands.map((c) =>
+            `<tr><td class="nowrap muted">${fmtTime(c.at)}</td><td>${esc(c.command)}</td><td>${esc(c.username)}</td></tr>`).join("")}</tbody></table>`
+        : '<div class="empty">Belum ada command tercatat.</div>';
+
+      return `<div class="card">
+        <h2>${esc(g.name)}</h2>
+        <div class="sub">${esc(g.id)}${g.stay_connected ? " · 24/7 aktif" : ""}</div>
+        <div class="grid">
+          <div class="block"><h3>Voice</h3>${g.voice_channel ? `<div class="track">${esc(g.voice_channel)}</div>` : '<div class="empty">Tidak terhubung ke voice.</div>'}</div>
+          <div class="block"><h3>Now playing</h3>${now}</div>
+          <div class="block"><h3>Queue (${g.queue_length || 0})</h3>${next}</div>
+        </div>
+        <div class="grid" style="margin-top:14px">
+          <div class="block"><h3>Room VoiceMaster (${(g.rooms || []).length})</h3>${rooms}</div>
+          <div class="block"><h3>Command terakhir</h3>${log}</div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  async function poll() {
+    if (!state.token || state.tab !== "monitor" || document.hidden) return;
+    try { renderStatus(await api("/api/status")); } catch (e) { $("readyText").textContent = "error"; }
+  }
+
+  function option(id, label, selected) {
+    return `<option value="${esc(id)}"${id === selected ? " selected" : ""}>${esc(label)}</option>`;
+  }
+
+  async function openSettings(guildID) {
+    const st = await api("/api/status");
+    const guilds = st.guilds || [];
+    $("guildPick").innerHTML = guilds.map((g) => option(g.id, g.name, guildID)).join("");
+    $("guildPickWrap").classList.toggle("hidden", guilds.length < 2);
+    const id = guildID || (guilds[0] && guilds[0].id);
+    if (!id) { $("groups").innerHTML = '<div class="empty">Belum ada server.</div>'; return; }
+    state.guildID = id;
+
+    const s = await api(`/api/guilds/${encodeURIComponent(id)}/settings`);
+    $("groups").innerHTML = s.groups.map((g) => {
+      const core = g.name === "core";
+      return `<label class="group${core ? " disabled" : ""}">
+        <input type="checkbox" data-group="${esc(g.name)}" ${g.disabled ? "checked" : ""} ${core ? "disabled" : ""}>
+        ${esc(g.name)}
+      </label>`;
+    }).join("");
+
+    const vm = s.voicemaster || { trigger: "", category: "" };
+    $("vmTrigger").innerHTML = option("", "— matikan VoiceMaster —", vm.trigger) +
+      s.voice_channels.map((c) => option(c.id, c.name, vm.trigger)).join("");
+    $("vmCategory").innerHTML = option("", "— tanpa kategori —", vm.category) +
+      s.categories.map((c) => option(c.id, c.name, vm.category)).join("");
+  }
+
+  async function save() {
+    const btn = $("save"), toast = $("toast");
+    const disabled = [...document.querySelectorAll("#groups input[data-group]")]
+      .filter((el) => el.checked).map((el) => el.dataset.group);
+    btn.disabled = true;
+    toast.className = "toast";
+    toast.textContent = "Menyimpan…";
+    try {
+      await api(`/api/guilds/${encodeURIComponent(state.guildID)}/settings`, {
+        method: "PUT",
+        body: JSON.stringify({
+          disabled_groups: disabled,
+          voicemaster: { trigger: $("vmTrigger").value, category: $("vmCategory").value },
+        }),
+      });
+      toast.className = "toast ok";
+      toast.textContent = "Tersimpan.";
+      await openSettings(state.guildID);
+    } catch (e) {
+      toast.className = "toast bad";
+      toast.textContent = e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function showTab(tab) {
+    state.tab = tab;
+    $("tabMonitor").setAttribute("aria-selected", String(tab === "monitor"));
+    $("tabSettings").setAttribute("aria-selected", String(tab === "settings"));
+    $("viewMonitor").classList.toggle("hidden", tab !== "monitor");
+    $("viewSettings").classList.toggle("hidden", tab !== "settings");
+    if (tab === "monitor") poll();
+    else openSettings(state.guildID).catch((e) => { $("toast").className = "toast bad"; $("toast").textContent = e.message; });
+  }
+
+  $("tabMonitor").onclick = () => showTab("monitor");
+  $("tabSettings").onclick = () => showTab("settings");
+  $("guildPick").onchange = (e) => openSettings(e.target.value).catch(() => {});
+  $("save").onclick = save;
+  $("logout").onclick = lock;
+
+  $("loginForm").onsubmit = async (e) => {
+    e.preventDefault();
+    state.token = $("tokenInput").value.trim();
+    $("loginError").textContent = "";
+    try {
+      await api("/api/status");
+      sessionStorage.setItem("armekbot_token", state.token);
+      $("login").classList.add("hidden");
+      $("tokenInput").value = "";
+      poll();
+    } catch (err) {
+      state.token = "";
+      $("loginError").textContent = err.message;
+    }
+  };
+
+  if (state.token) {
+    $("login").classList.add("hidden");
+    poll();
+  }
+  state.timer = setInterval(poll, 10000);
+})();
+</script>
+</body>
+</html>

@@ -28,6 +28,11 @@ type Bot struct {
 	voicerooms *voiceroom.Service
 	log        zerolog.Logger
 
+	// guildIDs tracks the guilds the bot is in, updated from READY/GUILD events
+	// so the web panel never reads discordgo's unsynchronised state slice.
+	guildMu  sync.RWMutex
+	guildIDs []string
+
 	cmdSyncer *cmdsync.Syncer
 	cmdLogger *cmdlogger.Logger
 
@@ -90,6 +95,18 @@ func (b *Bot) session() *discordgo.Session {
 
 // VoiceRooms returns the temporary-room service used by the /voicemaster command.
 func (b *Bot) VoiceRooms() *voiceroom.Service { return b.voicerooms }
+
+// Session returns the current Discord session, or nil before the first connect.
+func (b *Bot) Session() *discordgo.Session { return b.session() }
+
+// SyncCommands re-registers the guild's slash commands, matching what
+// /settings commands enable|disable does after it changes a group.
+func (b *Bot) SyncCommands(guildID string) error {
+	if sy := b.syncer(); sy != nil {
+		return sy.SyncGuildCommands(guildID)
+	}
+	return nil
+}
 
 // syncer returns the current slash-command syncer, or nil before the first session opens.
 // It reads b.cmdSyncer under the lock: RunSession swaps it on every session restart.

@@ -30,7 +30,13 @@ services:
       - LOG_MAX_BACKUPS=${LOG_MAX_BACKUPS:-3}
       - LOG_MAX_AGE_DAYS=${LOG_MAX_AGE_DAYS:-0}
       - LOG_COMPRESS=${LOG_COMPRESS:-false}
+      - WEB_ADDR=${WEB_ADDR:-}
+      - WEB_TOKEN=${WEB_TOKEN:-}
     entrypoint: ["/usr/project/app"]
+    # Host loopback only: use an SSH tunnel or Tailscale to reach the panel.
+    # Change to "8080:8080" only if you accept exposing it to the LAN.
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
     networks:
       - proxy
 

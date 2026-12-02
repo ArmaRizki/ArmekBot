@@ -13,6 +13,7 @@ import (
 
 	"github.com/ArmaRizki/ArmekBot/internal/applog"
 	"github.com/ArmaRizki/ArmekBot/internal/command/core/about"
+	"github.com/ArmaRizki/ArmekBot/internal/command/core/commands"
 	"github.com/ArmaRizki/ArmekBot/internal/command/core/help"
 	"github.com/ArmaRizki/ArmekBot/internal/command/core/maintenance"
 	"github.com/ArmaRizki/ArmekBot/internal/command/settings"
@@ -35,6 +36,7 @@ import (
 	"github.com/ArmaRizki/ArmekBot/internal/musicwire"
 	"github.com/ArmaRizki/ArmekBot/internal/readme"
 	"github.com/ArmaRizki/ArmekBot/internal/storage"
+	"github.com/ArmaRizki/ArmekBot/internal/web"
 	"github.com/rs/zerolog"
 )
 
@@ -117,9 +119,23 @@ func main() {
 		}
 	}()
 
+	// Optional web panel. It can change guild settings, so it needs both an
+	// address and a token; without the token it stays off rather than running open.
+	if cfg.WebAddr != "" {
+		if cfg.WebToken == "" {
+			log.Error().Msg("web_panel_disabled_missing_web_token")
+		} else {
+			panel := web.New(cfg.WebAddr, cfg.WebToken, bot, store, commands.GetUniqueGroups(), log)
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				panel.Run(rootCtx)
+			}()
+		}
+	}
+
 	<-rootCtx.Done()
 	log.Info().Msg("shutdown_signal_received")
-
 	wg.Wait()
 
 	if err := store.Close(); err != nil {

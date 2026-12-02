@@ -78,6 +78,8 @@ Optional variables:
 | `CACHE_PERSISTENT`        | Keep the cache across restarts (`false` = transient, wiped on boot).     | `true`                  |
 | `BUFFER_AHEAD_MS`         | Anti-skip read-ahead depth (ms) masking short source stalls; `0` disables. | `10000`               |
 | `DEFAULT_STAY_CONNECTED`  | Keep the bot in the voice channel after the queue ends (24/7 mode). | `false`               |
+| `WEB_ADDR`                | Listen address for the web panel; empty = off.              | (none)                  |
+| `WEB_TOKEN`               | Bearer token the panel requires; mandatory when `WEB_ADDR` is set. | (none)          |
 | `COMMAND_TIMEOUT`         | Hard timeout for a single command execution.               | `30s`                   |
 | `COMMAND_PARALLELISM`     | Max number of concurrently running command handlers.       | `16`                    |
 | `LOG_LEVEL`               | Log level: `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `panic`. | `info`         |
@@ -96,6 +98,25 @@ Optional variables:
 go build -o armekbot-discord ./cmd/discord
 ./armekbot-discord
 ```
+
+### Web panel (optional)
+
+Set both variables to enable it:
+
+```env
+WEB_ADDR=0.0.0.0:8080     # inside the container
+WEB_TOKEN=<32+ random characters>
+```
+
+`docker-compose.yml` publishes it on the host's loopback only. Reach it with
+`ssh -L 8080:127.0.0.1:8080 user@host` and open http://localhost:8080, or put it
+behind Tailscale or a reverse proxy.
+
+The Monitor tab is read-only: session state, now playing, queue, temporary rooms,
+and the recent command log. The Settings tab writes the same two things the slash
+commands do — command groups (`/settings commands`) and the VoiceMaster
+trigger/category (`/voicemaster setup`). Treat `WEB_TOKEN` like the bot token:
+anyone who has it can change guild settings.
 
 ---
 

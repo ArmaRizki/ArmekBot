@@ -18,13 +18,15 @@ func (b *Bot) onReady(s *discordgo.Session, r *discordgo.Ready) {
 		b.voice.RejoinStayConnectedTargets()
 	}
 
+	guildIDs := make([]string, 0, len(r.Guilds))
+	for _, g := range r.Guilds {
+		guildIDs = append(guildIDs, g.ID)
+	}
+	b.setGuildIDs(guildIDs)
+
 	// Delete rooms left behind by a previous process. The sweep runs once per
 	// process, off the event goroutine because it lists every guild's channels.
 	if b.voicerooms != nil {
-		guildIDs := make([]string, 0, len(r.Guilds))
-		for _, g := range r.Guilds {
-			guildIDs = append(guildIDs, g.ID)
-		}
 		go b.voicerooms.SweepOrphans(s, guildIDs)
 	}
 
@@ -58,6 +60,7 @@ func (b *Bot) onGuildCreate(s *discordgo.Session, g *discordgo.GuildCreate) {
 		}
 		return
 	}
+	b.addGuildID(g.ID)
 	if b.cfg.InitSlashCommands {
 		if syncer := b.syncer(); syncer != nil {
 			if err := syncer.SyncGuildCommands(g.ID); err != nil {
@@ -72,5 +75,6 @@ func (b *Bot) onGuildDelete(s *discordgo.Session, g *discordgo.GuildDelete) {
 	if b.voice != nil {
 		b.voice.HandleGuildDelete(g.ID)
 	}
+	b.removeGuildID(g.ID)
 	b.log.Info().Str("guild_id", g.ID).Msg("guild_removed")
 }

@@ -62,6 +62,12 @@ type Config struct {
 	// Can be toggled per-guild via /join and /leave commands.
 	DefaultStayConnected bool `env:"DEFAULT_STAY_CONNECTED" envDefault:"false"`
 
+	// WebAddr enables the settings/monitoring panel when non-empty (e.g. "0.0.0.0:8080").
+	// It stays off by default: the panel can change guild settings, so it needs WEB_TOKEN.
+	WebAddr string `env:"WEB_ADDR"`
+	// WebToken is the bearer token every panel API call must present.
+	WebToken string `env:"WEB_TOKEN"`
+
 	// Logging (applog / zerolog). LOG_FILE empty = stderr only (pretty console).
 	LogLevel      string `env:"LOG_LEVEL" envDefault:"info"`
 	LogFile       string `env:"LOG_FILE"`
