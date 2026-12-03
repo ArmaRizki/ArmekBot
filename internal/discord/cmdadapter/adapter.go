@@ -55,3 +55,20 @@ func (a *Adapter) Component(ctx *ComponentInteractionContext) error {
 	}
 	return nil
 }
+
+// Modal delegates modal submissions the same way Component does. Without it the
+// dispatcher's ModalSubmitHandler assertion fails on every registered command
+// (they are all Adapters) and the interaction is never answered.
+func (a *Adapter) Modal(ctx *ModalSubmitContext) error {
+	if mh, ok := a.Cmd.(ModalSubmitHandler); ok {
+		return mh.Modal(ctx)
+	}
+	return nil
+}
+
+// Compile-time guard: the interaction dispatcher type-asserts the unwrapped
+// command against these interfaces.
+var (
+	_ ComponentInteractionHandler = (*Adapter)(nil)
+	_ ModalSubmitHandler          = (*Adapter)(nil)
+)
